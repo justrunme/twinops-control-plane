@@ -43,9 +43,32 @@ Case study: [TwinOps Control Plane](https://justrunme.com/cases/twinops-control-
 ## Quickstart
 
 ```bash
+git clone https://github.com/justrunme/twinops-control-plane.git
+cd twinops-control-plane
 make install
 make live-demo
 make live-demo-smoke
+```
+
+`make live-demo` serves the UI at http://127.0.0.1:8080/ (see [2-minute live demo](#2-minute-live-demo)). `make live-demo-smoke` starts the same server, runs the spike → reconcile flow without a browser, prints the result and stops. Trimmed output from a real smoke run:
+
+```text
+==> Building web control plane
+...
+==> Starting TwinOps live API on http://127.0.0.1:8080
+==> Waiting for health.. OK
+health:  ok version=1.5.1
+ready:   ready twin=assembly-line-a hasDriftReport=True
+metrics: hasDrift=True highlights=2 timeline=3
+==> Demo flow: spike → scene highlight → reconcile → SYNCED
+    spike: hasDrift=True summary={'CRITICAL': 1, 'DRIFT': 5, 'SYNCED': 6}
+    scene: protocol=twinops.highlight.v1 lit=2
+    scene: Robot01 status=CRITICAL (schema OK)
+    scene: HTML report OK
+    reconcile: changes=4 hasDrift=False summary={'SYNCED': 9} lit=0
+    result: SYNCED
+...
+==> Smoke demo passed
 ```
 
 ## Architecture
