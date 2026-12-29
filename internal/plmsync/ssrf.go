@@ -2,7 +2,6 @@ package plmsync
 
 import (
 	"fmt"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -57,8 +56,8 @@ func ValidateURL(raw string, token string, allowPrivate bool, allowHosts []strin
 	return nil
 }
 
-// safeHTTPClient returns a client that re-checks SSRF on every redirect target.
-func safeHTTPClient(timeout time.Duration, allowPrivate bool) *http.Client {
+// safeHTTPClient returns a client that re-checks SSRF policy on every redirect target.
+func safeHTTPClient(timeout time.Duration, token string, allowPrivate bool, allowHosts []string) *http.Client {
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
@@ -68,15 +67,8 @@ func safeHTTPClient(timeout time.Duration, allowPrivate bool) *http.Client {
 			if len(via) >= 5 {
 				return fmt.Errorf("plm: too many redirects")
 			}
-			host := req.URL.Hostname()
-			if err := artifacts.CheckHostSSRF(host, allowPrivate); err != nil {
+			if err := ValidateURL(req.URL.String(), token, allowPrivate, allowHosts); err != nil {
 				return fmt.Errorf("plm redirect: %w", err)
-			}
-			// Re-resolve DNS for redirect host (TOCTOU hardening).
-			if ip := net.ParseIP(host); ip == nil {
-				if err := artifacts.CheckHostSSRF(host, allowPrivate); err != nil {
-					return err
-				}
 			}
 			return nil
 		},

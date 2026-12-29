@@ -73,7 +73,7 @@ func (c *Client) http() *http.Client {
 	if c.HTTPClient != nil {
 		return c.HTTPClient
 	}
-	return safeHTTPClient(c.Timeout, c.AllowPrivate)
+	return safeHTTPClient(c.Timeout, c.Token, c.AllowPrivate, c.HostAllowlist)
 }
 
 func (c *Client) maxBody() int64 {

@@ -72,7 +72,10 @@ def validate_hs256_jwt(
         header_b64, payload_b64, sig_b64 = token.split(".")
     except ValueError:
         return None
-    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    try:
+        signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    except UnicodeEncodeError:
+        return None
     expected = hmac.new(secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
     try:
         provided = _b64url_decode(sig_b64)
@@ -85,11 +88,13 @@ def validate_hs256_jwt(
         payload = json.loads(_b64url_decode(payload_b64))
     except Exception:  # noqa: BLE001
         return None
+    if not isinstance(header, dict) or not isinstance(payload, dict):
+        return None
     if header.get("alg") != "HS256":
         return None
     now = int(time.time())
     exp = payload.get("exp")
-    if not isinstance(exp, int) or exp < now:
+    if isinstance(exp, bool) or not isinstance(exp, int) or exp < now:
         return None
     aud = audience if audience is not None else resolve_sso_audience()
     if aud:

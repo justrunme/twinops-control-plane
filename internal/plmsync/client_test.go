@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestFetchCatalogETagAndConflict(t *testing.T) {
@@ -141,6 +143,46 @@ func TestFetchCatalogCapsResponseAndOmitsBodyInErrors(t *testing.T) {
 	}
 	if strings.Contains(te.Error(), "internal-secret") {
 		t.Fatalf("5xx error leaked body: %v", te)
+	}
+}
+
+func TestFetchCatalogRejectsRedirectOutsideAllowlist(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://evil.example/items", http.StatusFound)
+	}))
+	defer srv.Close()
+	parsed, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &Client{
+		BaseURL:       srv.URL,
+		AllowPrivate:  true,
+		HostAllowlist: []string{parsed.Hostname()},
+	}
+	_, _, _, err = client.FetchCatalog(context.Background(), "")
+	if err == nil {
+		t.Fatal("expected redirect to host outside allowlist to be rejected")
+	}
+	if !strings.Contains(err.Error(), "allowlist") && !strings.Contains(err.Error(), "evil.example") {
+		t.Fatalf("expected allowlist rejection, got %v", err)
+	}
+}
+
+func TestSafeHTTPClientRejectsHTTPSDowngradeRedirect(t *testing.T) {
+	httpClient := safeHTTPClient(2*time.Second, "tok", false, []string{"plm.example.com"})
+	viaReq, err := http.NewRequest(http.MethodGet, "https://plm.example.com/items", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirectReq, err := http.NewRequest(http.MethodGet, "http://plm.example.com/items", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := httpClient.CheckRedirect(redirectReq, []*http.Request{viaReq}); err == nil {
+		t.Fatal("expected https-to-http redirect with token and AllowPrivate=false to be rejected")
+	} else if !strings.Contains(err.Error(), "https") {
+		t.Fatalf("expected https policy rejection, got %v", err)
 	}
 }
 
