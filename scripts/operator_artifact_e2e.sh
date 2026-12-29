@@ -36,10 +36,13 @@ fi
 make operator-build
 
 cluster_exists() {
+  local clusters
   if [[ "$PROVIDER" == "k3d" ]]; then
-    k3d cluster list -o json 2>/dev/null | grep -q "\"name\":\"${CLUSTER_NAME}\""
+    clusters="$(k3d cluster list -o json 2>/dev/null)" || return 1
+    grep -q "\"name\":\"${CLUSTER_NAME}\"" <<<"$clusters"
   else
-    kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"
+    clusters="$(kind get clusters 2>/dev/null)" || return 1
+    grep -qx "$CLUSTER_NAME" <<<"$clusters"
   fi
 }
 
@@ -152,7 +155,7 @@ kubectl -n "$NAMESPACE" create configmap "$CM_NAME" \
 
 # Confirm the API object actually dropped desired.yaml before waiting on status.
 CM_KEYS="$(kubectl -n "$NAMESPACE" get configmap "$CM_NAME" -o jsonpath='{.data}' 2>/dev/null || true)"
-if echo "${CM_KEYS}" | grep -q 'desired.yaml'; then
+if grep -q 'desired.yaml' <<<"${CM_KEYS}"; then
   echo "error: ConfigMap still has desired.yaml after replace" >&2
   kubectl -n "$NAMESPACE" get configmap "$CM_NAME" -o yaml >&2 || true
   exit 1
@@ -197,7 +200,11 @@ echo "    output.revision=${OUT_REV}"
 echo "    output.bundleKey=${BUNDLE_KEY}"
 # Immutable revision ConfigMap (v1.4)
 OUT_CM="assembly-line-a-output-r${OUT_REV}"
-kubectl -n "$NAMESPACE" get configmap "${OUT_CM}" -o jsonpath='{.metadata.annotations.twinops\.io/output-digest}' | grep -q .
+OUT_CM_DIGEST="$(kubectl -n "$NAMESPACE" get configmap "${OUT_CM}" -o jsonpath='{.metadata.annotations.twinops\.io/output-digest}')"
+if [[ -z "$OUT_CM_DIGEST" ]]; then
+  echo "error: ${OUT_CM} has no output digest" >&2
+  exit 1
+fi
 
 echo "==> Extract + validate published bundle"
 EXTRACT="$(mktemp -d)"
