@@ -11,7 +11,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-NL = chr(10)
 
 SIMPLE_CLUSTER_SCRIPTS = [
     "operator_job_e2e.sh",
@@ -63,7 +62,7 @@ def run_snippet(
         PROVIDER=provider,
     )
     return subprocess.run(
-        ["bash", "-c", "set -euo pipefail" + NL + snippet],
+        ["bash", "-c", "set -euo pipefail\n" + snippet],
         env=env,
         text=True,
         capture_output=True,
@@ -79,13 +78,11 @@ def between(script: str, start: str, end: str) -> str:
 
 
 def filler() -> str:
-    return "".join(f"other-cluster-{i}{NL}" for i in range(20000))
+    return "".join(f"other-cluster-{i}\n" for i in range(20000))
 
 
 def test_scripts_do_not_pipe_into_early_exiting_commands() -> None:
-    pattern = re.compile(
-        r"(?<![|])[|](?![|])" + "[ ]*" + r"(?:grep[ ]+(?:-[A-Za-z]*q|--quiet|--silent)|head[ ])"
-    )
+    pattern = re.compile(r"(?<![|])[|](?![|])\s*(?:grep\s+(?:-[A-Za-z]*q|--quiet|--silent)|head\s)")
     found = []
     for script in sorted(SCRIPTS.glob("*.sh")):
         for number, line in enumerate(script.read_text().splitlines(), 1):
@@ -104,17 +101,17 @@ def test_scripts_do_not_pipe_into_early_exiting_commands() -> None:
 @pytest.mark.parametrize(
     ("output", "returncode", "success"),
     [
-        ("configmap/result" + NL, 0, True),
+        ("configmap/result\n", 0, True),
         (filler(), 0, True),
         ("", 0, False),
         ("", 3, False),
-        ("configmap/result" + NL, 3, False),
+        ("configmap/result\n", 3, False),
     ],
 )
 def test_configmap_checks_fail_on_empty_output_or_kubectl_error(
     tmp_path: Path, script: str, marker: str, output: str, returncode: int, success: bool
 ) -> None:
-    snippet = between(script, marker, NL + "fi" + NL)
+    snippet = between(script, marker, "\nfi\n")
     result = run_snippet(tmp_path, snippet, output, returncode)
     assert (result.returncode == 0) is success, result.stderr
     if returncode:
@@ -127,9 +124,9 @@ def test_configmap_checks_fail_on_empty_output_or_kubectl_error(
     [(True, 0), (False, 0), (True, 2)],
 )
 def test_kind_cluster_reuse(tmp_path: Path, script: str, present: bool, returncode: int) -> None:
-    snippet = between(script, "if ! EXISTING_CLUSTERS=", NL + "fi" + NL)
+    snippet = between(script, "if ! EXISTING_CLUSTERS=", "\nfi\n")
     first = "twinops-test" if present else "twinops-test-other"
-    result = run_snippet(tmp_path, snippet, first + NL + filler(), returncode)
+    result = run_snippet(tmp_path, snippet, first + "\n" + filler(), returncode)
     assert result.returncode == 0, result.stderr
     created = (tmp_path / "calls").exists()
     assert created is (not present or returncode != 0)
@@ -144,11 +141,11 @@ def test_kind_cluster_reuse(tmp_path: Path, script: str, present: bool, returnco
 def test_cluster_exists_function(
     tmp_path: Path, script: str, provider: str, present: bool, returncode: int
 ) -> None:
-    snippet = between(script, "cluster_exists() {", NL + "}" + NL)
-    snippet += NL + "if cluster_exists; then echo yes; else echo no; fi" + NL
+    snippet = between(script, "cluster_exists() {", "\n}\n")
+    snippet += "\nif cluster_exists; then echo yes; else echo no; fi\n"
     name = "twinops-test" if present else "other"
     output = '[{"name":"' + name + '"}]' if provider == "k3d" else name
-    result = run_snippet(tmp_path, snippet, output + NL + filler(), returncode, provider)
+    result = run_snippet(tmp_path, snippet, output + "\n" + filler(), returncode, provider)
     assert result.returncode == 0, result.stderr
     expected = "yes" if present and returncode == 0 else "no"
     assert result.stdout.strip() == expected
