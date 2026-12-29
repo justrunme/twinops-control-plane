@@ -1,3 +1,9 @@
 # Ignore only HIGH/CRITICAL CVEs with no upstream fix available.
 # Each entry must include a reason comment on the preceding line.
-# (Currently empty — fixed vulns are resolved via base image / module bumps.)
+
+# CVE-2026-144963: docutils LaTeX writer TeX injection, fixed in docutils 0.23.1.
+# awscli (latest 1.46.3) still requires docutils<=0.19. AWS CLI uses docutils only
+# for help/man pages and topic tags; TwinOps runs only 'aws s3 cp'. Neither uses
+# the LaTeX writer, and the Python slim base image has no TeX installation.
+# Remove this entry once awscli allows a fixed docutils.
+CVE-2026-144963
