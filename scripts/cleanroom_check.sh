@@ -16,9 +16,9 @@ fi
 echo "==> Version consistency"
 CLI_VER="$("${TWINOPSCTL}" version | awk '{print $NF}')"
 PY_VER="$("${PYTHON}" -c 'from twinops import __version__; print(__version__)')"
-PYPROJECT_VER="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
-HELM_APP="$(sed -n 's/^appVersion: "\(.*\)"/\1/p' deploy/helm/twinops/Chart.yaml | head -1)"
-OPERATOR_APP="$(sed -n 's/^appVersion: "\(.*\)"/\1/p' deploy/helm/twinops-operator/Chart.yaml | head -1)"
+PYPROJECT_VER="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | awk 'NR == 1')"
+HELM_APP="$(sed -n 's/^appVersion: "\(.*\)"/\1/p' deploy/helm/twinops/Chart.yaml | awk 'NR == 1')"
+OPERATOR_APP="$(sed -n 's/^appVersion: "\(.*\)"/\1/p' deploy/helm/twinops-operator/Chart.yaml | awk 'NR == 1')"
 
 echo "    cli=${CLI_VER} package=${PY_VER} pyproject=${PYPROJECT_VER}"
 echo "    helm.appVersion=${HELM_APP} operator.appVersion=${OPERATOR_APP}"

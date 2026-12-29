@@ -23,7 +23,7 @@ if [[ ! -x "${ROOT}/.venv/bin/twinopsctl" ]]; then
   make install
 fi
 
-if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
+if ! EXISTING_CLUSTERS="$(kind get clusters 2>/dev/null)" || ! grep -qx "$CLUSTER_NAME" <<<"$EXISTING_CLUSTERS"; then
   echo "==> Creating kind cluster ${CLUSTER_NAME}"
   kind create cluster --name "$CLUSTER_NAME"
 fi
@@ -185,6 +185,10 @@ echo "    inputDigest=${DIGEST2}"
 echo "    output.digest=${OUT2}"
 
 # Result CMs should exist for both digests (or at least the new one).
-kubectl -n "$NAMESPACE" get configmap -l twinops.io/build-result=true,twinops.io/twin="$TWIN" -o name | grep -q .
+RESULT_CMS="$(kubectl -n "$NAMESPACE" get configmap -l twinops.io/build-result=true,twinops.io/twin="$TWIN" -o name)"
+if [[ -z "$RESULT_CMS" ]]; then
+  echo "error: no build-result ConfigMap found for ${TWIN}" >&2
+  exit 1
+fi
 
 echo "operator-job-e2e OK (new Job after input CM change)"

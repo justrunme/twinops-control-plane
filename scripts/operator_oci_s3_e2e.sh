@@ -26,7 +26,7 @@ if [[ ! -x "${ROOT}/.venv/bin/twinopsctl" ]]; then
   make install
 fi
 
-if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
+if ! EXISTING_CLUSTERS="$(kind get clusters 2>/dev/null)" || ! grep -qx "$CLUSTER_NAME" <<<"$EXISTING_CLUSTERS"; then
   echo "==> Creating kind cluster ${CLUSTER_NAME}"
   kind create cluster --name "$CLUSTER_NAME"
 fi
