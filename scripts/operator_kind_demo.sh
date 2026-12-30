@@ -83,10 +83,13 @@ docker info >/dev/null 2>&1 || {
 }
 
 cluster_exists() {
+  local clusters
   if [[ "$PROVIDER" == "k3d" ]]; then
-    k3d cluster list -o json 2>/dev/null | grep -q "\"name\":\"${CLUSTER_NAME}\""
+    clusters="$(k3d cluster list -o json 2>/dev/null)" || return 1
+    grep -q "\"name\":\"${CLUSTER_NAME}\"" <<<"$clusters"
   else
-    kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"
+    clusters="$(kind get clusters 2>/dev/null)" || return 1
+    grep -qx "$CLUSTER_NAME" <<<"$clusters"
   fi
 }
 

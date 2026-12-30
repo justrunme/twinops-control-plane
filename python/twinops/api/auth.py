@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import os
 from collections.abc import Awaitable, Callable
 
@@ -65,8 +66,13 @@ def authorize_headers(
     provided = extract_bearer_token(authorization, header_token)
     if not provided:
         return False
-    if expected_token and provided == expected_token:
-        return True
+    if expected_token:
+        try:
+            if hmac.compare_digest(provided, expected_token):
+                return True
+        except (TypeError, ValueError):
+            # compare_digest requires ASCII str; treat mismatch/invalid as unauthorized.
+            pass
     if sso_secret and validate_hs256_jwt(provided, secret=sso_secret) is not None:
         return True
     return False
