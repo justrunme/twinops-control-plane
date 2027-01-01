@@ -30,6 +30,23 @@ def test_telemetry_bus_mqtt_helpers() -> None:
     bus.disable_mqtt()
 
 
+def test_second_reconcile_stays_in_sync(tmp_path: Path) -> None:
+    app = create_app(
+        example_dir=EXAMPLE, work_dir=tmp_path / "live", interval_seconds=60, autostart=False
+    )
+    with TestClient(app) as client:
+        for _ in range(2):
+            client.post("/api/simulate/spike")
+            body = client.post("/api/reconcile").json()
+            assert body["drift"]["status"]["hasDrift"] is False, body["drift"]["status"]
+
+    root = next((tmp_path / "live").rglob("root.usda")).read_text(encoding="utf-8")
+    layers = root.split("subLayers = [")[1].split("]")[0].split()
+    assert layers[0] == "@./reconcile-overlay.usda@,"
+    assert all(layer.endswith(",") for layer in layers[:-1])
+    assert not layers[-1].endswith(",")
+
+
 def test_live_api_health_and_spike(tmp_path: Path) -> None:
     app = create_app(
         example_dir=EXAMPLE,

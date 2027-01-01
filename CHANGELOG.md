@@ -7,6 +7,8 @@ All notable TwinOps changes are listed here. Dates are UTC.
 ### Fixed
 - Live UI and timeline round telemetry values instead of printing raw floats
 - Live UI links are readable on the dark background
+- A second reconcile in one live session no longer reports a false Scanner01 revision drift
+- The reconcile overlay is added to `root.usda` with the comma OpenUSD requires, so the stage opens in USD tools after a reconcile
 
 ## [1.5.1] - 2026-11-22
 

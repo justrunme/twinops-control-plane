@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
@@ -206,3 +207,19 @@ def group_attributes_by_prim(items: list[tuple[str, str, Any]]) -> list[PrimSpec
     for prim, attribute, value in items:
         grouped[prim][attribute] = value
     return [PrimSpec(path=prim, attributes=attrs) for prim, attrs in sorted(grouped.items())]
+
+
+def prepend_sublayer(root_text: str, layer: str) -> str:
+    """Add ``layer`` as the strongest sublayer of a root layer, once."""
+    entry = f"@{layer}@"
+    if entry in root_text:
+        return root_text
+    block = re.search(r"subLayers = \[(.*?)\]", root_text, flags=re.DOTALL)
+    if block:
+        # pxr requires commas between subLayers entries.
+        comma = "," if block.group(1).strip() else ""
+        at = block.start(1)
+        return f"{root_text[:at]}\n        {entry}{comma}{root_text[at:]}"
+    return root_text.replace(
+        "#usda 1.0\n", f"#usda 1.0\n(\n    subLayers = [\n        {entry}\n    ]\n)\n", 1
+    )

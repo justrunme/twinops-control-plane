@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 from pathlib import Path
 from typing import Any
 
 from twinops.api.store import TwinStore
 from twinops.composer import compose_digital_twin
+from twinops.composer.usda import prepend_sublayer
 from twinops.drift.csv_report import render_csv_report
 from twinops.drift.engine import DriftReport, detect_drift
 from twinops.drift.html_report import render_html_report
@@ -475,21 +477,17 @@ class LiveDriftRuntime:
         plm = self._stage_dir / "plm-overlay.usda"
         if plm.is_file():
             text = plm.read_text(encoding="utf-8")
-            parts = text.split('over "Robot01"')
-            if len(parts) == 2:
-                robot = parts[1].replace(
-                    'twinops:plmRevision = "B"',
-                    'twinops:plmRevision = "C"',
-                    1,
-                )
-                plm.write_text(parts[0] + 'over "Robot01"' + robot, encoding="utf-8")
+            # Only Robot01's own block: a later prim may legitimately be at revision B.
+            healed = re.sub(
+                r'(over "Robot01"[^{]*\{[^}]*?twinops:plmRevision = )"B"',
+                r'\1"C"',
+                text,
+                count=1,
+            )
+            plm.write_text(healed, encoding="utf-8")
 
         root_text = self._stage_root.read_text(encoding="utf-8")
-        if "reconcile-overlay.usda" not in root_text:
-            root_text = root_text.replace(
-                "    subLayers = [\n",
-                "    subLayers = [\n        @./reconcile-overlay.usda@\n",
-                1,
-            )
-            self._stage_root.write_text(root_text, encoding="utf-8")
+        self._stage_root.write_text(
+            prepend_sublayer(root_text, "./reconcile-overlay.usda"), encoding="utf-8"
+        )
         return target
