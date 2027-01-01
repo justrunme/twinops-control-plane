@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from twinops.composer import compose_digital_twin
+from twinops.composer.usda import prepend_sublayer
 from twinops.drift.engine import detect_drift
 from twinops.schema import load_manifest
 
@@ -43,21 +44,7 @@ def _inject_overlay(stage_dir: Path, overlay_src: Path) -> Path:
     shutil.copy2(overlay_src, target)
     root = stage_dir / "root.usda"
     root_text = root.read_text(encoding="utf-8")
-    if "reconcile-overlay.usda" not in root_text:
-        if "subLayers = [" in root_text:
-            root_text = root_text.replace(
-                "    subLayers = [\n",
-                "    subLayers = [\n        @./reconcile-overlay.usda@\n",
-                1,
-            )
-        else:
-            # Fallback: prepend a minimal subLayers block after header.
-            root_text = root_text.replace(
-                "#usda 1.0\n",
-                "#usda 1.0\n(\n    subLayers = [\n        @./reconcile-overlay.usda@\n    ]\n)\n",
-                1,
-            )
-        root.write_text(root_text, encoding="utf-8")
+    root.write_text(prepend_sublayer(root_text, "./reconcile-overlay.usda"), encoding="utf-8")
     return target
 
 
