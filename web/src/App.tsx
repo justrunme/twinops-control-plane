@@ -27,6 +27,8 @@ function shortPrim(prim: string): string {
 
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
+  // Telemetry arrives as raw floats; two decimals are enough to compare by eye.
+  if (typeof value === 'number' && !Number.isInteger(value)) return String(Number(value.toFixed(2)))
   return String(value)
 }
 
@@ -345,7 +347,7 @@ export default function App() {
         <article>
           <span className="label">Robot01</span>
           <strong>
-            {display(temp)}°C · {display(robotStatus)}
+            {typeof temp === 'number' ? temp.toFixed(1) : display(temp)}°C · {display(robotStatus)}
           </strong>
           <small>firmware {display(snap?.simulator?.robot_firmware)}</small>
         </article>
