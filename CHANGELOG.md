@@ -4,6 +4,10 @@ All notable TwinOps changes are listed here. Dates are UTC.
 
 ## Unreleased
 
+### Fixed
+- Live UI and timeline round telemetry values instead of printing raw floats
+- Live UI links are readable on the dark background
+
 ## [1.5.1] - 2026-11-22
 
 PyPI publication release:

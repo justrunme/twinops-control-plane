@@ -29,6 +29,11 @@ from twinops.telemetry.simulator import AssemblyLineSimulator, SimulatorConfig
 logger = logging.getLogger(__name__)
 
 
+def _short(value: Any) -> Any:
+    """Round floats for human-readable timeline summaries."""
+    return round(value, 2) if isinstance(value, float) else value
+
+
 class LiveDriftRuntime:
     def __init__(
         self,
@@ -392,7 +397,7 @@ class LiveDriftRuntime:
                 event_type="telemetry",
                 timestamp=str(observed_raw.get("timestamp")),
                 summary=(
-                    f"Robot01 temp={state.get('robot_temp')} "
+                    f"Robot01 temp={_short(state.get('robot_temp'))} "
                     f"status={state.get('robot_status')} "
                     f"fw={state.get('robot_firmware')}"
                 ),
